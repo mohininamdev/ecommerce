@@ -1,4 +1,10 @@
 import contactUsModel from "../models/contactUsModel.js";
+import axios from "axios";
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+const CONTACT_US_WEBHOOK_URL = process.env.CONTACT_US_WEBHOOK_URL;
 
 // POST /api/contact
 export const submitContactUsMessage = async (req, res) => {
@@ -15,6 +21,19 @@ export const submitContactUsMessage = async (req, res) => {
       message,
       user: user ? user._id : null,
     });
+      try {
+      await axios.post(CONTACT_US_WEBHOOK_URL, {
+        event: "CONTACT_US_SUBMITTED",
+        id: newMessage._id,
+        name,
+        email,
+        message,
+        userId: user?._id || null,
+        createdAt: newMessage.createdAt,
+      });
+    } catch (webhookError) {
+      console.error("Webhook failed:", webhookError.message);
+    }
     await newMessage.save();
     res
       .status(201)
